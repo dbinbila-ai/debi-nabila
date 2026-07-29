@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengelola Keuangan Sederhana</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <div class="container py-5">
+        <h2 class="mb-4 text-center fw-bold">💰 Pengelola Keuangan Pribadi</h2>
+
+        <!-- Kartu Ringkasan Saldo -->
+        <div class="row text-white mb-4">
+            <div class="col-md-4 mb-2">
+                <div class="card bg-primary shadow-sm">
+                    <div class="card-body">
+                        <h6 class="card-title">Total Saldo</h6>
+                        <h3 id="totalSaldo" class="fw-bold">Rp 0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="card bg-success shadow-sm">
+                    <div class="card-body">
+                        <h6 class="card-title">Total Pemasukan</h6>
+                        <h3 id="totalPemasukan" class="fw-bold">Rp 0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="card bg-danger shadow-sm">
+                    <div class="card-body">
+                        <h6 class="card-title">Total Pengeluaran</h6>
+                        <h3 id="totalPengeluaran" class="fw-bold">Rp 0</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Form Input Transaksi -->
+            <div class="col-md-4 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-dark text-white">Tambah Transaksi</div>
+                    <div class="card-body">
+                        <form id="formTransaksi">
+                            <div class="mb-3">
+                                <label class="form-label">Keterangan</label>
+                                <input type="text" class="form-control" id="keterangan" placeholder="Contoh: Gaji, Makan, dll" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Nominal (Rp)</label>
+                                <input type="number" class="form-control" id="nominal" placeholder="Contoh: 50000" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Jenis Transaksi</label>
+                                <select class="form-select" id="jenis">
+                                    <option value="Pemasukan">Pemasukan</option>
+                                    <option value="Pengeluaran">Pengeluaran</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-dark w-100">Simpan Transaksi</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Riwayat Transaksi -->
+            <div class="col-md-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-secondary text-white">Riwayat Transaksi</div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Tanggal</th>
+                                        <th>Keterangan</th>
+                                        <th>Jenis</th>
+                                        <th>Nominal</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabelTransaksi">
+                                    <!-- Data akan dimuat lewat JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <p id="emptyMsg" class="text-center text-muted my-3 d-none">Belum ada riwayat transaksi.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript untuk Logika Aplikasi -->
+    <script>
+        document.addEventListener("DOMContentLoaded", tampilkanData);
+
+        const formTransaksi = document.getElementById("formTransaksi");
+        formTransaksi.addEventListener("submit", function(e) {
+            e.preventDefault();
+
+            const keterangan = document.getElementById("keterangan").value;
+            const nominal = parseFloat(document.getElementById("nominal").value);
+            const jenis = document.getElementById("jenis").value;
+            const tanggal = new Date().toLocaleDateString("id-ID", { day: 'numeric', month: 'short', year: 'numeric' });
+
+            const transaksiBaru = {
+                id: Date.now(),
+                keterangan,
+                nominal,
+                jenis,
+                tanggal
+            };
+
+            let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+            data.unshift(transaksiBaru);
+            localStorage.setItem("keuangan", JSON.stringify(data));
+
+            formTransaksi.reset();
+            tampilkanData();
+        });
+
+        function tampilkanData() {
+            const tabelTransaksi = document.getElementById("tabelTransaksi");
+            const emptyMsg = document.getElementById("emptyMsg");
+            const totalSaldoEl = document.getElementById("totalSaldo");
+            const totalPemasukanEl = document.getElementById("totalPemasukan");
+            const totalPengeluaranEl = document.getElementById("totalPengeluaran");
+
+            let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+            tabelTransaksi.innerHTML = "";
+
+            if (data.length === 0) {
+                emptyMsg.classList.remove("d-none");
+            } else {
+                emptyMsg.classList.add("d-none");
+            }
+
+            let pemasukan = 0;
+            let pengeluaran = 0;
+
+            data.forEach(item => {
+                if (item.jenis === "Pemasukan") {
+                    pemasukan += item.nominal;
+                } else {
+                    pengeluaran += item.nominal;
+                }
+
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${item.tanggal}</td>
+                    <td>${escapeHtml(item.keterangan)}</td>
+                    <td><span class="badge bg-${item.jenis === 'Pemasukan' ? 'success' : 'danger'}">${item.jenis}</span></td>
+                    <td class="${item.jenis === 'Pemasukan' ? 'text-success' : 'text-danger'} fw-bold">
+                        ${item.jenis === 'Pemasukan' ? '+' : '-'} Rp ${item.nominal.toLocaleString('id-ID')}
+                    </td>
+                    <td>
+                        <button onclick="hapusTransaksi(${item.id})" class="btn btn-sm btn-outline-danger">Hapus</button>
+                    </td>
+                `;
+                tabelTransaksi.appendChild(tr);
+            });
+
+            let saldo = pemasukan - pengeluaran;
+            totalSaldoEl.innerText = `Rp ${saldo.toLocaleString('id-ID')}`;
+            totalPemasukanEl.innerText = `Rp ${pemasukan.toLocaleString('id-ID')}`;
+            totalPengeluaranEl.innerText = `Rp ${pengeluaran.toLocaleString('id-ID')}`;
+        }
+
+        function hapusTransaksi(id) {
+            if (confirm("Yakin ingin menghapus transaksi ini?")) {
+                let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+                data = data.filter(item => item.id !== id);
+                localStorage.setItem("keuangan", JSON.stringify(data));
+                tampilkanData();
+            }
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+</body>
+</html>
